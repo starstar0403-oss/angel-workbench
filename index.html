@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Angel 工作台</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#e16a94">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Angel工作台">
+<link rel="icon" type="image/png" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<style>
+  :root{
+    --bg:#faf6f3;
+    --bg-grad-1:#fdeef2;
+    --bg-grad-2:#f3eefb;
+    --card:#ffffff;
+    --ink:#43384a;
+    --ink-soft:#6f6274;
+    --muted:#9b8ea1;
+    --line:#f0e6ec;
+    --rose:#e16a94;
+    --rose-soft:#fbe4ec;
+    --plum:#7b5aa6;
+    --plum-soft:#efe7f9;
+    --teal:#4e9b8f;
+    --teal-soft:#e2f2ef;
+    --gold:#c98d3b;
+    --gold-soft:#f9eedd;
+    --shadow:0 10px 30px rgba(120,80,110,.08);
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+    background:linear-gradient(160deg,var(--bg-grad-1) 0%,var(--bg) 45%,var(--bg-grad-2) 100%);
+    background-attachment:fixed;
+    color:var(--ink);
+    line-height:1.6;
+    min-height:100vh;
+    padding:24px 16px 48px;
+  }
+  .wrap{max-width:980px;margin:0 auto}
+
+  /* ---------- Header ---------- */
+  header{text-align:center;margin-bottom:22px;animation:fadeIn .5s ease}
+  .brand{font-size:clamp(26px,5vw,34px);font-weight:700;letter-spacing:2px;color:var(--ink)}
+  .brand .dot{color:var(--rose)}
+  .date-line{margin-top:6px;color:var(--ink-soft);font-size:15px}
+  .date-line b{color:var(--plum);font-weight:600}
+  .streak{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:var(--gold-soft);color:var(--gold);
+    border-radius:999px;padding:5px 14px;font-size:13px;font-weight:600}
+  .overall{max-width:460px;margin:16px auto 0;background:var(--card);border:1px solid var(--line);
+    border-radius:var(--radius);padding:14px 18px;box-shadow:var(--shadow)}
+  .overall-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--ink-soft);margin-bottom:8px}
+  .overall-top b{color:var(--rose);font-size:15px}
+  .bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+  .bar i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--rose),var(--plum));
+    transition:width .5s ease}
+
+  /* ---------- Layout: 左侧任务栏 + 内容 ---------- */
+  .layout{display:flex;gap:16px;align-items:flex-start;animation:fadeIn .5s ease}
+  .task-nav{flex:0 0 190px;position:sticky;top:16px;display:flex;flex-direction:column;gap:10px}
+  .nav-tab{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);
+    border-radius:14px;padding:14px 16px;font-size:15px;font-weight:600;color:var(--ink-soft);cursor:pointer;font-family:inherit;
+    transition:all .2s;box-shadow:var(--shadow)}
+  .nav-tab:hover{border-color:var(--rose);color:var(--rose);transform:translateY(-1px)}
+  .nav-tab.active{background:linear-gradient(120deg,var(--rose),var(--plum));color:#fff;border-color:transparent}
+  .content{flex:1;min-width:0}
+
+  /* ---------- Task cards ---------- */
+  .task-card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;margin-bottom:22px;
+    box-shadow:var(--shadow);animation:fadeIn .6s ease}
+  .task-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+  .task-title{font-size:19px;font-weight:700;display:flex;align-items:center;gap:9px}
+  .task-title .badge{font-size:11px;font-weight:600;padding:3px 10px;border-radius:99px}
+  .badge-ielts{background:var(--plum-soft);color:var(--plum)}
+  .badge-read{background:var(--teal-soft);color:var(--teal)}
+  .badge-pod{background:var(--rose-soft);color:var(--rose)}
+  .task-sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+  .sub-progress{font-size:12px;color:var(--muted);white-space:nowrap}
+  .sub-progress b{color:var(--ink)}
+
+  /* ---------- IELTS ---------- */
+  .phase-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-radius:14px;padding:12px 16px;margin-bottom:16px;
+    background:linear-gradient(120deg,var(--plum-soft),var(--rose-soft));border:1px solid var(--line)}
+  .phase-name{font-size:16px;font-weight:700;color:var(--plum)}
+  .phase-meta{font-size:12.5px;color:var(--ink-soft)}
+  .phase-tip{margin-left:auto;font-size:12.5px;color:var(--ink-soft);background:rgba(255,255,255,.75);border-radius:10px;padding:4px 10px}
+  .subject-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+  .subject{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 14px 10px}
+  .subject h3{font-size:14.5px;display:flex;align-items:center;gap:7px;margin-bottom:8px;color:var(--ink)}
+  .subject h3 .c{width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
+  .wl-round{margin-left:auto;flex:none;font-size:11px;font-weight:600;background:var(--rose-soft);color:var(--rose);border-radius:99px;padding:2px 9px}
+  .c-rose{background:var(--rose-soft)}
+  .c-plum{background:var(--plum-soft)}
+  .c-teal{background:var(--teal-soft)}
+  .c-gold{background:var(--gold-soft)}
+  .subject .done-note{font-size:11.5px;color:var(--muted);margin:2px 0 8px}
+  .check{display:flex;gap:8px;align-items:flex-start;padding:7px 8px;border-radius:10px;cursor:pointer;font-size:13.5px;color:var(--ink-soft);
+    transition:background .2s}
+  .check:hover{background:rgba(225,106,148,.07)}
+  .check input{appearance:none;-webkit-appearance:none;flex:none;width:17px;height:17px;border-radius:6px;border:2px solid #d8c9d6;
+    margin-top:2px;position:relative;cursor:pointer;transition:all .2s;background:#fff}
+  .check input:checked{background:var(--rose);border-color:var(--rose)}
+  .check input:checked::after{content:"";position:absolute;left:4px;top:1px;width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+  .check input:focus-visible{outline:2px solid var(--plum);outline-offset:2px}
+  .check.done span{color:var(--muted);text-decoration:line-through}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .chip{font-size:12px;background:var(--bg);border:1px solid var(--line);color:var(--ink-soft);border-radius:99px;padding:4px 12px}
+  .exam-tip{font-size:13px;margin-top:14px;background:var(--gold-soft);color:var(--gold);border-radius:12px;padding:10px 14px}
+
+  /* ---------- Reading ---------- */
+  .read-wrap{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+  .current-book{border-radius:16px;border:1px solid var(--line);overflow:hidden}
+  .cb-head{padding:16px 18px;background:linear-gradient(120deg,var(--teal-soft),#f3f9f4)}
+  .cb-tag{font-size:11.5px;background:var(--teal);color:#fff;border-radius:99px;padding:2px 10px;display:inline-block}
+  .cb-title{font-size:20px;font-weight:700;margin-top:8px}
+  .cb-author{font-size:13px;color:var(--ink-soft);margin-top:2px}
+  .cb-why{font-size:13px;color:var(--ink-soft);margin-top:8px;background:rgba(255,255,255,.7);border-radius:10px;padding:8px 10px}
+  .cb-body{padding:16px 18px}
+  .cycle-bar{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+  .cb-tasks{margin-top:12px;display:flex;flex-direction:column;gap:2px}
+  .notes-box{margin-top:14px}
+  .notes-box label{font-size:13px;font-weight:600;color:var(--ink);display:block;margin-bottom:6px}
+  .notes-box textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-family:inherit;
+    font-size:13.5px;color:var(--ink);background:var(--bg);resize:vertical;line-height:1.7}
+  .notes-box textarea:focus{outline:2px solid var(--teal);outline-offset:1px;background:#fff}
+  .notes-history{margin-top:10px}
+  .notes-history h4{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px}
+  .note-item{font-size:12.5px;color:var(--ink-soft);background:var(--bg);border-radius:8px;padding:6px 10px;margin-bottom:5px}
+  .note-item time{color:var(--muted);font-size:11.5px;margin-right:6px}
+  .book-queue{margin-top:14px}
+  .book-queue details{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .book-queue summary{cursor:pointer;padding:10px 14px;font-size:13.5px;font-weight:600;color:var(--ink);list-style:none;display:flex;align-items:center;gap:8px}
+  .book-queue summary::-webkit-details-marker{display:none}
+  .book-queue summary::after{content:"▾";margin-left:auto;color:var(--muted);transition:transform .2s}
+  .book-queue details[open] summary::after{transform:rotate(180deg)}
+  .queue-list{padding:4px 14px 14px;max-height:330px;overflow:auto}
+  .queue-item{display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:1px dashed var(--line);font-size:13px}
+  .queue-item:last-child{border-bottom:none}
+  .queue-item .qcat{flex:none;font-size:11px;border-radius:99px;padding:2px 9px}
+  .q-psy{background:var(--plum-soft);color:var(--plum)}
+  .q-girl{background:var(--rose-soft);color:var(--rose)}
+  .q-pol{background:var(--gold-soft);color:var(--gold)}
+  .queue-item .qtitle{font-weight:600}
+  .queue-item .qauth{color:var(--muted);font-size:12px}
+  .queue-item .qnow{margin-left:auto;flex:none;font-size:11px;background:var(--teal);color:#fff;border-radius:99px;padding:2px 9px}
+  .book-add{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px 12px;border-bottom:1px dashed var(--line)}
+  .form-input{border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-family:inherit;font-size:13px;color:var(--ink);background:var(--bg);flex:1;min-width:110px}
+  .form-input:focus{outline:2px solid var(--teal);outline-offset:1px;background:#fff}
+  .form-input option{color:var(--ink)}
+  .book-del{border:none;background:transparent;color:var(--muted);cursor:pointer;font-size:13px;padding:2px 8px;border-radius:8px;flex:none;margin-left:10px}
+  .book-del:hover{color:var(--rose);background:var(--rose-soft)}
+  a.chip{text-decoration:none;display:inline-block}
+  a.chip:hover{border-color:var(--rose);color:var(--rose)}
+
+  /* ---------- Podcast ---------- */
+  .pod-today{border-radius:16px;padding:16px 18px;background:linear-gradient(120deg,var(--rose-soft),#fdf0f3);
+    border:1px solid var(--line);margin-bottom:14px;display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+  .pod-today .play{width:46px;height:46px;flex:none;border-radius:50%;background:linear-gradient(135deg,var(--rose),var(--plum));
+    display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px}
+  .pod-today .info{flex:1;min-width:200px}
+  .pod-today .p-label{font-size:11.5px;letter-spacing:2px;color:var(--muted)}
+  .pod-today .p-name{font-size:18px;font-weight:700;margin-top:2px}
+  .pod-today .p-meta{font-size:12.5px;color:var(--ink-soft);margin-top:2px}
+  .pod-today .p-why{font-size:13px;color:var(--ink-soft);margin-top:6px}
+  .pod-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:var(--card);color:var(--ink-soft);border-radius:99px;padding:7px 14px;font-size:13px;
+    cursor:pointer;font-family:inherit;transition:all .2s}
+  .btn:hover{border-color:var(--rose);color:var(--rose)}
+  .btn.primary{background:linear-gradient(120deg,var(--rose),var(--plum));color:#fff;border:none}
+  .btn.primary:hover{opacity:.9;color:#fff}
+  .btn.ghost{border-color:transparent;background:transparent;color:var(--muted);font-size:12.5px}
+  .btn.ghost:hover{color:var(--rose)}
+  .filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .filter-btn{font-size:12.5px;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:99px;padding:4px 13px;cursor:pointer;font-family:inherit}
+  .filter-btn.active{background:var(--plum-soft);border-color:transparent;color:var(--plum);font-weight:600}
+  .pod-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+  .pod-card{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg);transition:transform .15s}
+  .pod-card:hover{transform:translateY(-2px)}
+  .pod-card .pc-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+  .pod-card .pc-name{font-size:14.5px;font-weight:700}
+  .pod-card .pc-cat{flex:none;font-size:11px;background:var(--rose-soft);color:var(--rose);border-radius:99px;padding:1px 9px}
+  .pod-card .pc-plat{font-size:11.5px;color:var(--muted);margin-top:3px}
+  .pod-card .pc-why{font-size:12.5px;color:var(--ink-soft);margin-top:6px}
+  .pod-card.today{border-color:var(--rose);background:#fff;box-shadow:0 4px 14px rgba(225,106,148,.12)}
+  .pod-card.today .pc-name{color:var(--rose)}
+
+  /* ---------- Settings ---------- */
+  details.settings{border:1px dashed var(--line);border-radius:14px;background:var(--card);margin-top:4px}
+  details.settings summary{cursor:pointer;padding:13px 18px;font-size:13.5px;color:var(--ink-soft);list-style:none;display:flex;gap:8px;align-items:center}
+  details.settings summary::-webkit-details-marker{display:none}
+  details.settings .body{padding:2px 18px 18px;display:flex;flex-direction:column;gap:12px}
+  .field{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .field label{font-size:13px;color:var(--ink-soft);min-width:130px}
+  .field input[type=date]{border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-family:inherit;font-size:13px;color:var(--ink);background:var(--bg)}
+  .field input[type=date]:focus{outline:2px solid var(--rose);outline-offset:1px}
+  .hint{font-size:12px;color:var(--muted)}
+
+  footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:8px}
+
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  @media (max-width:720px){
+    .layout{flex-direction:column}
+    .task-nav{flex-direction:row;width:100%;position:static;overflow-x:auto;padding-bottom:4px;gap:8px}
+    .nav-tab{width:auto;flex:none;padding:11px 16px;font-size:14px}
+    .read-wrap{grid-template-columns:1fr}
+    body{padding:16px 12px 40px}
+    .task-card{padding:16px}
+    .phase-tip{margin-left:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">Angel 工作台<span class="dot">.</span></div>
+    <div class="date-line" id="dateLine"></div>
+    <div class="streak" id="streak"></div>
+    <div class="overall">
+      <div class="overall-top"><span>今日完成度</span><b id="overallNum">0%</b></div>
+      <div class="bar"><i id="overallBar"></i></div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="task-nav" aria-label="任务导航">
+      <button type="button" class="nav-tab" data-tab="ielts">📚 雅思备考</button>
+      <button type="button" class="nav-tab" data-tab="read">🌱 阅读计划</button>
+      <button type="button" class="nav-tab" data-tab="podcast">🎧 播客计划</button>
+    </nav>
+    <main id="main" class="content"></main>
+  </div>
+
+  <details class="settings">
+    <summary>⚙️ 设置计划起始日期</summary>
+    <div class="body">
+      <div class="field">
+        <label for="setIelts">雅思计划开始日期</label>
+        <input type="date" id="setIelts">
+        <span class="hint">从这天起算第 1 天，四周三阶段自动推进</span>
+      </div>
+      <div class="field">
+        <label for="setRead">阅读计划开始日期</label>
+        <input type="date" id="setRead">
+        <span class="hint">每 14 天自动切换到下一本书</span>
+      </div>
+      <div class="field">
+        <button class="btn ghost" id="resetAll" type="button">重置所有打卡与笔记</button>
+      </div>
+    </div>
+  </details>
+
+  <footer>每天完成一点点，时间会给你答案 ✨</footer>
+</div>
+
+<script>
+"use strict";
+const KEY = "angel-workbench-v1";
+const todayStr = localDateStr(new Date());
+
+/* ---------------- 数据 ---------------- */
+const PHASES = [
+  {name:"基础期", weekLabel:"第 1 周", range:"第 1-7 天", desc:"摸清强弱项，熟悉题型，建立节奏",
+   tip:"按部就班完成每日任务，周末做 1 套完整模考", groups:[
+    {title:"听力", icon:"👂", cls:"c-rose", items:[
+      {k:"wl", t:"王陆语料库：按今日进度听写并订正"},
+      {k:"l1", t:"完成剑桥真题 Section 1&2（1 套）"}
+    ]},
+    {title:"阅读", icon:"📖", cls:"c-plum", items:[
+      {k:"r1", t:"在 ZYZ 老师机考网站完成 2 篇阅读真题（P1/P2）"},
+      {k:"r2", t:"记录陌生词汇和替换词"}
+    ]},
+    {title:"写作", icon:"✍️", cls:"c-teal", items:[
+      {k:"w1", t:"翻译 100 句（顾家北方法）"},
+      {k:"w2", t:"顾家北语法班 / 精品班课程学习"},
+      {k:"w3", t:"整理话题与词伙，把课上的话题重新写一遍"}
+    ]},
+    {title:"口语", icon:"🗣️", cls:"c-gold", items:[
+      {k:"s1", t:"杨帅 99 句：背诵新句 + 复习旧句"},
+      {k:"s2", t:"杨帅背三句（每日 3 句）"},
+      {k:"s3", t:"杨帅影子跟读法（跟读 15 分钟）"},
+      {k:"s4", t:"杨帅口语技巧：学习 1 个技巧并练习"},
+      {k:"s5", t:"顾家北写作口语观点库：ABC 扩展思路积累话题观点"}
+    ]}
+  ]},
+  {name:"突破期", weekLabel:"第 2-3 周", range:"第 8-21 天", desc:"弱项优先、技巧强化，听读说写平衡推进",
+   tip:"弱项科目加量到 2.5 小时，强项保持 1.5 小时", groups:[
+    {title:"听力", icon:"👂", cls:"c-rose", items:[
+      {k:"wl", t:"王陆语料库：按今日进度提速听写"},
+      {k:"l2", t:"剑桥真题 Section 3&4 精听 1 小时（影子跟读）"},
+      {k:"l3", t:"泛听 30 分钟（如 BBC 6 Minute English），练习抓主旨"},
+      {k:"l4", t:"总结同义替换，听前预判答案词性"}
+    ]},
+    {title:"阅读", icon:"📖", cls:"c-plum", items:[
+      {k:"r1", t:"ZYZ 老师机考网站：Passage 3 限时 20 分钟"},
+      {k:"r2", t:"精读错题文章，记录陌生词汇和替换词"},
+      {k:"r3", t:"攻克段落匹配 / heading，区分 FALSE 与 NOT GIVEN"}
+    ]},
+    {title:"写作", icon:"✍️", cls:"c-teal", items:[
+      {k:"w1", t:"翻译 100 句 + 顾家北课程推进"},
+      {k:"w2", t:"整理话题词伙，把课上的话题重新写一遍"},
+      {k:"w3", t:"大作文每 2 天 1 篇（运用 ABC 扩展思路）"}
+    ]},
+    {title:"口语", icon:"🗣️", cls:"c-gold", items:[
+      {k:"s1", t:"杨帅 99 句 + 背三句"},
+      {k:"s2", t:"杨帅影子跟读法（跟读 15 分钟）"},
+      {k:"s3", t:"Part 2 用 5W1H 展开讲满 1-2 分钟（结合观点库）"},
+      {k:"s4", t:"完整录音回听，练习自然修正"}
+    ]}
+  ]},
+  {name:"模考期", weekLabel:"第 4 周", range:"第 22-30 天", desc:"全真模拟、查漏补缺，稳住 7 分状态",
+   tip:"上午 9 点准时开考，严格计时不暂停", groups:[
+    {title:"听力", icon:"👂", cls:"c-rose", items:[
+      {k:"wl", t:"王陆语料库：按今日进度听写"},
+      {k:"l1", t:"全真模考听力（30 分钟 + 10 分钟誊写答案）"}
+    ]},
+    {title:"阅读", icon:"📖", cls:"c-plum", items:[
+      {k:"r1", t:"ZYZ 老师机考网站：全真阅读模考（60 分钟，3 篇连做）"},
+      {k:"r2", t:"错题复盘，记录陌生词汇和替换词"}
+    ]},
+    {title:"写作", icon:"✍️", cls:"c-teal", items:[
+      {k:"w1", t:"全真模考写作（60 分钟，两篇完整作答）"},
+      {k:"w2", t:"顾家北话题词伙与句型库复习"}
+    ]},
+    {title:"口语", icon:"🗣️", cls:"c-gold", items:[
+      {k:"s1", t:"完整口语模拟 1 次（Part 1+2+3，录音回听）"},
+      {k:"s2", t:"用观点库串讲当季高频话题"}
+    ]},
+    {title:"复盘", icon:"🔍", cls:"c-plum", items:[
+      {k:"p1", t:"错题深度复盘：漏听信号词 / 过度推断 / 写作逻辑断层"},
+      {k:"p2", t:"弱项补强 30 分钟（S4 精听 / P3 辩证表达 / 写作优化）"},
+      {k:"p3", t:"睡前跟读真题音频 10 分钟 + 背 2-3 个高分句型"}
+    ]}
+  ]},
+  {name:"保持期", weekLabel:"计划之后", range:"第 31 天起", desc:"保持手感，持续精进",
+   tip:"建议每周 1 次完整模考，其余时间按薄弱项加练", groups:[
+    {title:"听力", icon:"👂", cls:"c-rose", items:[
+      {k:"wl", t:"王陆语料库：按今日进度听写"},
+      {k:"l1", t:"真题套题精听"}
+    ]},
+    {title:"阅读", icon:"📖", cls:"c-plum", items:[
+      {k:"r1", t:"ZYZ 老师机考网站：限时练习 + 错词替换词记录"}
+    ]},
+    {title:"写作", icon:"✍️", cls:"c-teal", items:[
+      {k:"w1", t:"翻译 100 句 + 话题重写（轮换）"},
+      {k:"w2", t:"顾家北观点库 + 每周 2 篇大作文"}
+    ]},
+    {title:"口语", icon:"🗣️", cls:"c-gold", items:[
+      {k:"s1", t:"杨帅 99 句 + 背三句 + 影子跟读"},
+      {k:"s2", t:"Part 1/2/3 完整练习 1 次 + 录音回听"}
+    ]},
+    {title:"复盘", icon:"🔍", cls:"c-plum", items:[
+      {k:"p1", t:"回顾错题本与词汇本，专项补练弱项"}
+    ]}
+  ]}
+];
+
+/* 王陆语料库 30 天章节进度（三遍听写法：1 倍速 → 1.4 倍速 → 1.6 倍速） */
+const WL = {
+  1:{r:"第 1 轮 · 1 倍速", t:"读完 Ch.1 使用方法与 Ch.2 拼写规范，开始听写 Ch.3 特别名词"},
+  2:{r:"第 1 轮 · 1 倍速", t:"听写 Ch.3 特别名词剩余小节（不可回放）"},
+  3:{r:"第 1 轮 · 1 倍速", t:"听写 Ch.4 形容词副词语料库"},
+  4:{r:"第 1 轮 · 1 倍速", t:"听写 Ch.5 吞音连读混合训练"},
+  5:{r:"第 1 轮 · 1 倍速", t:"听写 Ch.6 复数听写 + Ch.7 拼写语料库"},
+  6:{r:"第 1 轮 · 1 倍速", t:"听写 Ch.8 生存 + Ch.9 动词语料库"},
+  7:{r:"第 1 轮收尾", t:"改错、计算正确率、整理错词本"},
+  8:{r:"第 2 轮 · 1.4 倍速", t:"听写 Ch.3 特别名词，复习错词"},
+  9:{r:"第 2 轮 · 1.4 倍速", t:"听写 Ch.4 形容词副词"},
+  10:{r:"第 2 轮 · 1.4 倍速", t:"听写 Ch.5 吞音连读 + 词组"},
+  11:{r:"第 2 轮 · 1.4 倍速", t:"听写 Ch.6 复数 + Ch.7 拼写"},
+  12:{r:"第 2 轮 · 1.4 倍速", t:"听写 Ch.8 生存语料库"},
+  13:{r:"第 2 轮 · 1.4 倍速", t:"听写 Ch.9 动词 + Ch.10 流动性语料库"},
+  14:{r:"第 2 轮 · 1.4 倍速", t:"Ch.11 综合测试，整理错词本"},
+  15:{r:"第 2 轮 · 错词重听", t:"1.4 倍速重听 Ch.3 / Ch.4 错词"},
+  16:{r:"第 2 轮 · 错词重听", t:"1.4 倍速重听 Ch.5 / Ch.8 错词"},
+  17:{r:"第 2 轮 · 错词重听", t:"1.4 倍速重听 Ch.6 / Ch.9 错词"},
+  18:{r:"第 2 轮 · 错词重听", t:"1.4 倍速重听 Ch.7 / Ch.10 错词"},
+  19:{r:"第 2 轮 · 冲刺", t:"1.4 倍速重做 Ch.11 综合测试"},
+  20:{r:"第 2 轮 · 冲刺", t:"错词本整体过一遍，重点背诵"},
+  21:{r:"第 2 轮收尾", t:"对比两轮正确率，标记顽固错词"},
+  22:{r:"第 3 轮 · 1.6 倍速", t:"听写 Ch.3 名词 + Ch.4 形容词副词"},
+  23:{r:"第 3 轮 · 1.6 倍速", t:"听写 Ch.5 吞音连读 + 词组"},
+  24:{r:"第 3 轮 · 1.6 倍速", t:"听写 Ch.6 复数 + Ch.7 拼写"},
+  25:{r:"第 3 轮 · 1.6 倍速", t:"听写 Ch.8 生存 + Ch.9 动词"},
+  26:{r:"第 3 轮 · 1.6 倍速", t:"听写 Ch.10 流动性 + Ch.11 综合测试"},
+  27:{r:"第 3 轮 · 1.6 倍速", t:"听写 Ch.12 八分词汇"},
+  28:{r:"第 3 轮收尾", t:"错词本终扫，顽固错词专攻"},
+  29:{r:"考前轻复习", t:"只过错词本，不新增听写内容"},
+  30:{r:"考试日", t:"安心应考，语料库休息"}
+};
+function wlToday(dayNum){
+  const w = WL[dayNum];
+  if(w) return w;
+  const keep = ["Ch.3 名词","Ch.4 形容词副词","Ch.5 吞音连读","Ch.6 复数","Ch.8 生存","Ch.9 动词","Ch.10 流动性","Ch.11 综合测试","Ch.12 八分词汇"];
+  return {r:"保持期 · 1.6 倍速", t:"听写 " + keep[(dayNum - 31) % keep.length] + "，并回顾错词本"};
+}
+
+const BOOKS = [
+  {title:"蛤蟆先生去看心理医生", author:"罗伯特·戴博德", cat:"心理学", why:"轻松好读，3 天治愈情绪，最适合做第一本"},
+  {title:"被讨厌的勇气", author:"岸见一郎 · 古贺史健", cat:"心理学", why:"阿德勒心理学通俗解读，学会课题分离"},
+  {title:"紫颜色", author:"艾丽斯·沃克", cat:"20岁女生", why:"女性成长经典，小红书女性书单高频推荐"},
+  {title:"素食者", author:"韩江", cat:"20岁女生", why:"诺奖得主代表作，震撼人心的女性叙事"},
+  {title:"可能性的艺术", author:"刘瑜", cat:"政治学", why:"豆瓣 9.2，比较政治学入门首选，好读不枯燥"},
+  {title:"政治学通识", author:"包刚升", cat:"政治学", why:"豆瓣 9.1，概念清晰、结构完整的教科书级入门"},
+  {title:"非暴力沟通", author:"马歇尔·卢森堡", cat:"心理学", why:"观察+感受+需求+请求四步法，日常沟通刚需"},
+  {title:"女孩之书", author:"妮娜·布罗克曼等", cat:"20岁女生", why:"写给女孩的身体与成长之书，温柔又坦荡"},
+  {title:"包刚升政治学讲义", author:"包刚升", cat:"政治学", why:"「有人的地方就有政治」，认知世界的新角度"},
+  {title:"美貌的神话", author:"娜奥米·沃尔夫", cat:"20岁女生", why:"女性主义经典，拆解「美」的规训与陷阱"},
+  {title:"社会心理学", author:"戴维·迈尔斯", cat:"心理学", why:"揭秘从众、偏见与人际影响，提升批判思维"},
+  {title:"理想国", author:"柏拉图", cat:"政治学", why:"政治哲学的源头，思考正义与理想城邦"}
+];
+
+const PODCASTS = [
+  {name:"自我进化论", cat:"成长治愈", plat:"小宇宙 / Apple 播客", why:"向内探索、自我觉醒，适合安静独处的晚上"},
+  {name:"放学以后", cat:"成长治愈", plat:"小宇宙", why:"探索人生更多可能，收获清醒与勇气"},
+  {name:"自爱练习生", cat:"成长治愈", plat:"小宇宙", why:"聚焦 20 代的自我关怀与成长"},
+  {name:"天真不天真", cat:"成长治愈", plat:"小宇宙 / Apple 播客", why:"杨天真聊野心、挫败与自我管理，清醒又自信"},
+  {name:"摆烂姐妹", cat:"成长治愈", plat:"小宇宙 / 抖音", why:"反焦虑成长，躺平也能悄悄进步"},
+  {name:"Girls无界", cat:"成长治愈", plat:"小宇宙 / Apple 播客", why:"两位女孩的成长对谈，不断拓宽生活边界"},
+  {name:"无人知晓", cat:"认知搞钱", plat:"小宇宙", why:"孟岩的长期主义，商业与人生认知"},
+  {name:"搞钱女孩", cat:"认知搞钱", plat:"小宇宙", why:"对话各行各业女性，真实职场与搞钱路径"},
+  {name:"来都来了", cat:"认知搞钱", plat:"小宇宙", why:"自由快乐地聊人生、热爱与选择"},
+  {name:"婉婉道来", cat:"认知搞钱", plat:"抖音 / 小宇宙", why:"小白也能听懂的成长与思维技巧"},
+  {name:"文化有限", cat:"读书社科", plat:"小宇宙", why:"每期聊透一本书，选书灵感来源"},
+  {name:"Read & Talk", cat:"读书社科", plat:"小宇宙 / 喜马拉雅", why:"共读哲学、心理、女权与政治类书籍，读原文片段"},
+  {name:"独树不成林", cat:"读书社科", plat:"小宇宙 / Apple 播客", why:"政治、社科、古典音乐，深度拓宽认知边界"},
+  {name:"白日焚书", cat:"读书社科", plat:"小宇宙", why:"女性主义+文学+时政，视角锋利清醒"},
+  {name:"All Ears English", cat:"英语学习", plat:"Apple 播客 / Spotify", why:"每期 15-20 分钟地道美语，雅思备考好帮手"},
+  {name:"The Psychology of your 20s", cat:"英语学习", plat:"Apple 播客 / Spotify", why:"用英文聊 20 岁心理成长，练听力+自我认知"}
+];
+
+const CAT_FILTERS = ["全部", "成长治愈", "认知搞钱", "读书社科", "英语学习"];
+
+/* ---------------- 状态 ---------------- */
+let state = load();
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if(s && typeof s === "object") return Object.assign(defaultState(), s);
+  }catch(e){}
+  return defaultState();
+}
+function defaultState(){
+  return {
+    ieltsStart: todayStr,
+    readStart: todayStr,
+    checks: {},
+    notes: {},
+    podcastOverride: {},
+    podFilter: "全部",
+    activeTab: "ielts",
+    books: BOOKS.map(b => ({...b}))
+  };
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+/* ---------------- 工具函数 ---------------- */
+function localDateStr(d){
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,"0");
+  const day = String(d.getDate()).padStart(2,"0");
+  return `${y}-${m}-${day}`;
+}
+function parseDate(s){ const p = s.split("-").map(Number); return new Date(p[0], p[1]-1, p[2]); }
+function dayDiff(a, b){ return Math.round((parseDate(a) - parseDate(b)) / 86400000); }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function escAttr(s){ return esc(s); }
+function doneKeys(date){
+  const c = state.checks[date];
+  const set = new Set();
+  if(c){ for(const k of Object.keys(c)){ if(c[k]) set.add(k); } }
+  return set;
+}
+function hasAny(date){ return doneKeys(date).size > 0; }
+function greeting(){
+  const h = new Date().getHours();
+  if(h < 6) return "凌晨好";
+  if(h < 12) return "早上好";
+  if(h < 14) return "中午好";
+  if(h < 18) return "下午好";
+  return "晚上好";
+}
+function weekCN(d){
+  return ["日","一","二","三","四","五","六"][d.getDay()];
+}
+
+/* ---------------- 派生数据 ---------------- */
+function ieltsInfo(){
+  const d = Math.max(dayDiff(todayStr, state.ieltsStart), 0);
+  const dayNum = d + 1;
+  let idx = dayNum <= 7 ? 0 : dayNum <= 21 ? 1 : dayNum <= 30 ? 2 : 3;
+  return {phase: PHASES[idx], dayNum, d};
+}
+function bookInfo(){
+  const books = Array.isArray(state.books) ? state.books : BOOKS;
+  if(books.length === 0) return {book:null, idx:-1, dayInBook:0, next:null, daysLeft:0};
+  const d = Math.max(dayDiff(todayStr, state.readStart), 0);
+  const idx = Math.floor(d / 14) % books.length;
+  const dayInBook = d % 14 + 1;
+  const book = books[idx];
+  const next = books[(idx + 1) % books.length];
+  return {book, idx, dayInBook, next, daysLeft: 14 - dayInBook};
+}
+function podcastInfo(){
+  const base = dayDiff(todayStr, "2026-08-01");
+  let idx = state.podcastOverride[todayStr];
+  if(idx === undefined || idx === null){
+    idx = ((base % PODCASTS.length) + PODCASTS.length) % PODCASTS.length;
+  }
+  return {idx, pod: PODCASTS[idx]};
+}
+
+/* ---------------- 渲染 ---------------- */
+function render(){
+  const main = document.getElementById("main");
+  const tab = state.activeTab || "ielts";
+  main.innerHTML = tab === "read" ? renderReading() : tab === "podcast" ? renderPodcast() : renderIelts();
+  document.querySelectorAll(".nav-tab").forEach(b=>{
+    b.classList.toggle("active", b.dataset.tab === tab);
+  });
+  updateProgress();
+  document.getElementById("dateLine").innerHTML =
+    `${new Date().getMonth()+1}月${new Date().getDate()}日 星期${weekCN(new Date())} · <b>${greeting()}，Angel</b>`;
+  document.getElementById("streak").textContent = `🔥 连续打卡 ${calcStreak()} 天`;
+  document.getElementById("setIelts").value = state.ieltsStart;
+  document.getElementById("setRead").value = state.readStart;
+  restoreNoteDraft();
+}
+
+function renderIelts(){
+  const info = ieltsInfo();
+  const ph = info.phase;
+  const done = doneKeys(todayStr);
+  const total = ph.groups.reduce((n,g)=>n+g.items.length,0);
+  let cnt = 0;
+  ph.groups.forEach(g=>g.items.forEach(it=>{ if(done.has(it.k)) cnt++; }));
+  let examTip = "";
+  if(info.dayNum === 29) examTip = "📢 明天就是考试日：只做轻复习，回顾错题本与句型库，早睡养足精神。";
+  if(info.dayNum === 30) examTip = "🎯 考试日加油：提前 30 分钟到考场，听力先预读题干，心态放平，你已经准备好了！";
+  const groups = ph.groups.map(g=>{
+    const gTotal = g.items.length;
+    const gDone = g.items.filter(it=>done.has(it.k)).length;
+    const wl = g.title === "听力" ? wlToday(info.dayNum) : null;
+    return `
+      <div class="subject">
+        <h3><span class="c ${g.cls}">${g.icon}</span>${g.title}${wl ? `<span class="wl-round">${esc(wl.r)}</span>` : ""}</h3>
+        <div class="done-note">${gDone}/${gTotal} 完成</div>
+        ${g.items.map(it=>{
+          const t = it.k === "wl" ? "王陆语料库：完成一章听写" : it.t;
+          return `
+          <label class="check${done.has(it.k)?" done":""}">
+            <input type="checkbox" data-key="${it.k}" ${done.has(it.k)?"checked":""}>
+            <span>${esc(t)}</span>
+          </label>`;
+        }).join("")}
+      </div>`;
+  }).join("");
+  return `
+    <section class="task-card">
+      <div class="task-head">
+        <div class="task-title">📚 任务一 · 雅思 7 分熟计划 <span class="badge badge-ielts">目标 7.0</span></div>
+        <div class="sub-progress">今日 <b>${cnt}/${total}</b> 项</div>
+      </div>
+      <div class="task-sub">听力 · 阅读 · 写作 · 口语 每天同步推进，四周三阶段自动切换</div>
+      <div class="phase-banner">
+        <div class="phase-name">${ph.name}</div>
+        <div class="phase-meta">${ph.weekLabel} · ${ph.range} · 计划第 ${info.dayNum} 天</div>
+        <div class="phase-tip">💡 ${esc(ph.tip)}</div>
+      </div>
+      <div class="subject-grid">${groups}</div>
+      <div class="chips">
+        <a class="chip" href="https://ielts-reading-past-papers.vercel.app" target="_blank" rel="noopener">🔗 ZYZ 老师机考网站</a>
+        <span class="chip">🎧 王陆语料库</span>
+        <span class="chip">✍️ 顾家北三件套（写作+词伙+观点库）</span>
+        <span class="chip">🗣️ 杨帅口语课</span>
+      </div>
+      ${examTip ? `<div class="exam-tip">${examTip}</div>` : ""}
+    </section>`;
+}
+
+function renderReading(){
+  const info = bookInfo();
+  const book = info.book;
+  const books = Array.isArray(state.books) ? state.books : BOOKS;
+  const done = doneKeys(todayStr);
+  let currentHtml = "";
+  if(book){
+    const notes = state.notes[book.title] || [];
+    const history = notes.slice(-4).reverse().map(n=>`
+      <div class="note-item"><time>${esc(n.date)}</time>${esc(n.text.slice(0,60))}${n.text.length>60?"…":""}</div>`).join("");
+    currentHtml = `
+      <div class="current-book">
+        <div class="cb-head">
+          <span class="cb-tag">${book.cat}</span>
+          <div class="cb-title">${esc(book.title)}</div>
+          <div class="cb-author">${esc(book.author)}</div>
+          <div class="cb-why">${esc(book.why)}</div>
+        </div>
+        <div class="cb-body">
+          <div class="cycle-bar"><span>本书第 ${info.dayInBook}/14 天</span><span>距下一本还有 ${info.daysLeft} 天</span></div>
+          <div class="bar"><i id="bookBar" style="width:${Math.round(info.dayInBook/14*100)}%"></i></div>
+          <div class="cb-tasks">
+            <label class="check${done.has("bk1")?" done":""}">
+              <input type="checkbox" data-key="bk1" ${done.has("bk1")?"checked":""}>
+              <span>读书 1 小时（建议固定时段，如睡前）</span>
+            </label>
+            <label class="check${done.has("bk2")?" done":""}">
+              <input type="checkbox" data-key="bk2" ${done.has("bk2")?"checked":""}>
+              <span>写下今天的读书笔记（1 小时内的收获）</span>
+            </label>
+          </div>
+          <div class="notes-box">
+            <label for="bookNote">📝 今日读书笔记（自动保存）</label>
+            <textarea id="bookNote" placeholder="今天读到了什么？哪句话打动了你？想记录一个想法或摘抄？"></textarea>
+            ${history ? `<div class="notes-history"><h4>最近笔记</h4>${history}</div>` : ""}
+          </div>
+        </div>
+      </div>`;
+  } else {
+    currentHtml = `
+      <div class="current-book">
+        <div class="cb-body" style="padding:26px 18px;text-align:center;color:var(--muted);font-size:14px">
+          📭 书单是空的～ 用右侧「添加书籍」把想读的书加进来吧
+        </div>
+      </div>`;
+  }
+  const queue = books.map((b,i)=>{
+    const cls = b.cat === "心理学" ? "q-psy" : b.cat === "政治学" ? "q-pol" : "q-girl";
+    return `
+      <div class="queue-item">
+        <span class="qcat ${cls}">${b.cat}</span>
+        <span class="qtitle">${esc(b.title)}</span>
+        <span class="qauth">${esc(b.author)}</span>
+        ${i===info.idx ? `<span class="qnow">当前</span>` : ""}
+        <button type="button" class="book-del" data-del="${i}" aria-label="删除 ${esc(b.title)}">✕</button>
+      </div>`;
+  }).join("");
+  return `
+    <section class="task-card">
+      <div class="task-head">
+        <div class="task-title">🌱 任务二 · 阅读计划 <span class="badge badge-read">每 2 周一本</span></div>
+        <div class="sub-progress">今日 <b>${(done.has("bk1")?1:0)+(done.has("bk2")?1:0)}/2</b> 项</div>
+      </div>
+      <div class="task-sub">每天读书 + 写读书笔记 1 小时</div>
+      <div class="read-wrap">
+        <div>${currentHtml}</div>
+        <div>
+          <div class="book-queue">
+            <details open>
+              <summary>📖 书单库 · ${books.length} 本${book ? `（${esc(book.cat)}→${esc(info.next.cat)}）` : ""}</summary>
+              <div class="book-add">
+                <input id="newBookTitle" class="form-input" placeholder="书名" maxlength="40">
+                <input id="newBookAuthor" class="form-input" placeholder="作者" maxlength="30">
+                <select id="newBookCat" class="form-input" aria-label="书籍类别">
+                  <option>心理学</option>
+                  <option>政治学</option>
+                  <option>20岁女生</option>
+                </select>
+                <button type="button" class="btn primary" id="addBook">添加书籍</button>
+              </div>
+              <div class="queue-list">${queue}</div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>`;
+}
+
+function renderPodcast(){
+  const info = podcastInfo();
+  const done = doneKeys(todayStr);
+  const f = state.podFilter || "全部";
+  const list = PODCASTS.map((p,i)=>{
+    const isToday = i === info.idx;
+    if(f !== "全部" && p.cat !== f) return "";
+    return `
+      <div class="pod-card${isToday?" today":""}">
+        <div class="pc-top"><span class="pc-name">${esc(p.name)}</span><span class="pc-cat">${p.cat}</span></div>
+        <div class="pc-plat">${esc(p.plat)}</div>
+        <div class="pc-why">${esc(p.why)}</div>
+      </div>`;
+  }).join("");
+  return `
+    <section class="task-card">
+      <div class="task-head">
+        <div class="task-title">🎧 任务三 · 播客计划 <span class="badge badge-pod">每天 1 档</span></div>
+        <div class="sub-progress">今日 <b>${done.has("pc")?1:0}/1</b> 项</div>
+      </div>
+      <div class="task-sub">每天听 1 档播客，通勤、做饭、睡前都能听</div>
+      <div class="pod-today">
+        <div class="play">▶</div>
+        <div class="info">
+          <div class="p-label">今日推荐</div>
+          <div class="p-name">${esc(info.pod.name)}</div>
+          <div class="p-meta">${esc(info.pod.cat)} · ${esc(info.pod.plat)}</div>
+          <div class="p-why">${esc(info.pod.why)}</div>
+        </div>
+        <div class="pod-actions">
+          <label class="check${done.has("pc")?" done":""}" style="align-items:center">
+            <input type="checkbox" data-key="pc" ${done.has("pc")?"checked":""}>
+            <span>今日已听</span>
+          </label>
+          <button type="button" class="btn" id="swapPod">换一个推荐</button>
+        </div>
+      </div>
+      <div class="filter-row">
+        ${CAT_FILTERS.map(c=>`<button type="button" class="filter-btn${f===c?" active":""}" data-filter="${c}">${c}</button>`).join("")}
+      </div>
+      <div class="pod-list">${list}</div>
+    </section>`;
+}
+
+/* ---------------- 进度与打卡 ---------------- */
+function updateProgress(){
+  const info = ieltsInfo();
+  const done = doneKeys(todayStr);
+  const ieltsTotal = info.phase.groups.reduce((n,g)=>n+g.items.length,0);
+  const ieltsDone = info.phase.groups.reduce((n,g)=>n+g.items.filter(it=>done.has(it.k)).length,0);
+  const readTotal = 2, readDone = (done.has("bk1")?1:0) + (done.has("bk2")?1:0);
+  const podTotal = 1, podDone = done.has("pc")?1:0;
+  const total = ieltsTotal + readTotal + podTotal;
+  const cnt = ieltsDone + readDone + podDone;
+  const pct = total ? Math.round(cnt/total*100) : 0;
+  document.getElementById("overallNum").textContent = `${pct}%`;
+  document.getElementById("overallBar").style.width = pct + "%";
+}
+
+function calcStreak(){
+  let streak = 0;
+  let cur = parseDate(todayStr);
+  if(!hasAny(todayStr)) cur = new Date(cur.getTime() - 86400000);
+  while(hasAny(localDateStr(cur))){
+    streak++;
+    cur = new Date(cur.getTime() - 86400000);
+  }
+  return streak;
+}
+
+/* ---------------- 交互 ---------------- */
+document.addEventListener("change", e=>{
+  const el = e.target;
+  if(el.matches("input[data-key]")){
+    state.checks[todayStr] = state.checks[todayStr] || {};
+    state.checks[todayStr][el.dataset.key] = el.checked;
+    save();
+    const done = doneKeys(todayStr);
+    const list = el.closest(".subject") || el.closest(".pod-today") || el.closest(".current-book");
+    if(list){
+      list.querySelectorAll(".check").forEach(c=>{
+        const i = c.querySelector("input");
+        if(done.has(i.dataset.key)) c.classList.add("done"); else c.classList.remove("done");
+      });
+      const note = list.querySelector(".done-note");
+      if(note){
+        const total = list.querySelectorAll("input[data-key]").length;
+        const cnt = list.querySelectorAll("input[data-key]:checked").length;
+        note.textContent = `${cnt}/${total} 完成`;
+      }
+    }
+    if(el.dataset.key === "bk1" || el.dataset.key === "bk2" || el.dataset.key === "pc"){
+      const head = el.closest(".task-card").querySelector(".sub-progress");
+      if(head){
+        const all = el.closest(".task-card").querySelectorAll("input[data-key]");
+        const c = el.closest(".task-card").querySelectorAll("input[data-key]:checked").length;
+        head.innerHTML = `今日 <b>${c}/${all.length}</b> 项`;
+      }
+    }
+    updateProgress();
+    document.getElementById("streak").textContent = `🔥 连续打卡 ${calcStreak()} 天`;
+  }
+});
+
+document.addEventListener("click", e=>{
+  const el = e.target;
+  if(el.matches(".nav-tab")){
+    state.activeTab = el.dataset.tab;
+    save();
+    render();
+    return;
+  }
+  if(el.id === "swapPod"){
+    const cur = podcastInfo().idx;
+    let next = Math.floor(Math.random()*PODCASTS.length);
+    let guard = 0;
+    while(next === cur && guard++ < 10) next = Math.floor(Math.random()*PODCASTS.length);
+    state.podcastOverride[todayStr] = next;
+    save();
+    render();
+    return;
+  }
+  if(el.matches(".filter-btn")){
+    state.podFilter = el.dataset.filter;
+    save();
+    document.querySelectorAll(".filter-btn").forEach(b=>b.classList.toggle("active", b === el));
+    document.querySelector(".pod-list").innerHTML = PODCASTS.map((p,i)=>{
+      if(state.podFilter !== "全部" && p.cat !== state.podFilter) return "";
+      const isToday = i === podcastInfo().idx;
+      return `<div class="pod-card${isToday?" today":""}">
+        <div class="pc-top"><span class="pc-name">${esc(p.name)}</span><span class="pc-cat">${p.cat}</span></div>
+        <div class="pc-plat">${esc(p.plat)}</div>
+        <div class="pc-why">${esc(p.why)}</div>
+      </div>`;
+    }).join("");
+  }
+  if(el.id === "resetAll"){
+    if(confirm("确定要清除所有打卡记录和读书笔记吗？此操作不可恢复。")){
+      localStorage.removeItem(KEY);
+      location.reload();
+    }
+  }
+  if(el.id === "addBook"){
+    const title = document.getElementById("newBookTitle").value.trim();
+    if(!title){ alert("请先输入书名"); return; }
+    const author = document.getElementById("newBookAuthor").value.trim() || "未知作者";
+    const cat = document.getElementById("newBookCat").value;
+    if(!Array.isArray(state.books)) state.books = BOOKS.map(b => ({...b}));
+    state.books.push({title, author, cat, why:"自己添加的书，按 14 天周期自动轮到它"});
+    save();
+    render();
+    return;
+  }
+  if(el.matches(".book-del")){
+    const i = Number(el.dataset.del);
+    const books = Array.isArray(state.books) ? state.books : BOOKS;
+    const b = books[i];
+    if(!b) return;
+    if(confirm(`确定把《${b.title}》从书单里删除吗？`)){
+      books.splice(i, 1);
+      delete state.notes[b.title];
+      save();
+      render();
+    }
+    return;
+  }
+});
+
+document.addEventListener("keydown", e=>{
+  if(e.key === "Enter" && e.target.id === "newBookTitle"){
+    e.preventDefault();
+    document.getElementById("addBook").click();
+  }
+});
+
+let noteTimer = null;
+document.addEventListener("input", e=>{
+  if(e.target.id === "bookNote"){
+    const book = bookInfo().book;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(()=>{
+      state.notes[book.title] = state.notes[book.title] || [];
+      const arr = state.notes[book.title];
+      const existing = arr.findIndex(n=>n.date === todayStr);
+      const text = e.target.value.trim();
+      if(existing >= 0){
+        if(text) arr[existing].text = text; else arr.splice(existing,1);
+      } else if(text){
+        arr.push({date: todayStr, text});
+      }
+      save();
+    }, 500);
+  }
+});
+
+document.getElementById("setIelts").addEventListener("change", e=>{
+  if(e.target.value){ state.ieltsStart = e.target.value; save(); render(); }
+});
+document.getElementById("setRead").addEventListener("change", e=>{
+  if(e.target.value){ state.readStart = e.target.value; save(); render(); }
+});
+
+/* 载入今日笔记草稿 */
+function restoreNoteDraft(){
+  const ta = document.getElementById("bookNote");
+  const book = bookInfo().book;
+  if(ta && book){
+    const arr = state.notes[book.title] || [];
+    const today = arr.find(n=>n.date === todayStr);
+    ta.value = today ? today.text : "";
+  }
+}
+
+restoreNoteDraft();
+render();
+
+/* 手机安装支持：仅在有 https 或本机地址时启用离线缓存 */
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
